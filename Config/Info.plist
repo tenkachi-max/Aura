@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Aura lee los dolores de cabeza registrados en Salud para importarlos a tu diario.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Aura guarda cada migraña como «Dolor de cabeza» en Salud, con su gravedad.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Aura usa tu ubicación aproximada para conocer la presión atmosférica de tu zona y compararla con tus migrañas.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+</dict>
+</plist>

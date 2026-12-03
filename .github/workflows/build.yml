@@ -1,0 +1,73 @@
+name: Compilar (sin firma)
+
+# Compila Aura en un Mac de GitHub para comprobar que el código está bien, y deja un .ipa sin firmar
+# como artefacto (sirve para Sideloadly, pero así iCloud y Apple Salud NO funcionan: para eso, TestFlight).
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    paths:
+      - .github/workflows/build.yml
+      - Aura/**
+      - Aura.xcodeproj/**
+      - Config/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compilar para iPhone
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Elegir el Xcode más nuevo
+        run: |
+          echo "Xcode instalados:"; ls -d /Applications/Xcode*.app
+          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          echo "Usando $x"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Aura.xcodeproj \
+            -scheme Aura \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|warning: .*(deprecated|will never be executed)|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+
+      - name: Mostrar los errores completos
+        if: failure()
+        run: grep -B2 -A6 "error:" "$RUNNER_TEMP/build.log" | head -300 || tail -200 "$RUNNER_TEMP/build.log"
+
+      - name: Empaquetar .ipa sin firmar
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Aura.app"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Aura-sin-firma.ipa" Payload)
+          ls -lh Aura-sin-firma.ipa
+
+      - name: Guardar el .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-sin-firma
+          path: Aura-sin-firma.ipa
+          retention-days: 14
