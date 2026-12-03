@@ -9,7 +9,7 @@ Con la clave de App Store Connect (variables ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_
   cleanup -> revoca ese certificado y borra ese perfil (lo subido a TestFlight no se ve afectado).
 Solo usa Python y herramientas del sistema (openssl, security).
 """
-import base64, json, os, plistlib, subprocess, sys, tempfile, time, urllib.parse, urllib.request, urllib.error
+import base64, json, os, plistlib, re, subprocess, sys, tempfile, time, urllib.parse, urllib.request, urllib.error
 
 API = "https://api.appstoreconnect.apple.com/v1"
 STATE = os.path.join(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()), "asc_signing_state.json")
@@ -37,10 +37,29 @@ def der_to_raw(sig: bytes) -> bytes:
     return out
 
 
+def key_id() -> str:
+    return os.environ["ASC_KEY_ID"].strip()
+
+
+def issuer_id() -> str:
+    return os.environ["ASC_ISSUER_ID"].strip()
+
+
+def check_ids():
+    """Revisa el formato de los secretos sin mostrarlos."""
+    problems = []
+    if not re.fullmatch(r"[A-Z0-9]{10}", key_id()):
+        problems.append(f"ASC_KEY_ID debería tener 10 letras mayúsculas o números (tiene {len(key_id())} caracteres).")
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", issuer_id().lower()):
+        problems.append(f"ASC_ISSUER_ID debería verse como xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (tiene {len(issuer_id())} caracteres).")
+    for p in problems:
+        print("::warning::" + p)
+
+
 def token() -> str:
-    header = {"alg": "ES256", "kid": os.environ["ASC_KEY_ID"], "typ": "JWT"}
+    header = {"alg": "ES256", "kid": key_id(), "typ": "JWT"}
     now = int(time.time())
-    payload = {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"}
+    payload = {"iss": issuer_id(), "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"}
     signing_input = (b64url(json.dumps(header).encode()) + "." + b64url(json.dumps(payload).encode())).encode()
     sig = subprocess.run(["openssl", "dgst", "-sha256", "-sign", os.environ["ASC_KEY_PATH"]],
                          input=signing_input, capture_output=True, check=True).stdout
@@ -57,6 +76,11 @@ def call(method, path, body=None):
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")
+        if e.code == 401:
+            detail += ("\nApple no reconoce la clave. Revisa en GitHub → Settings → Secrets → Actions que:\n"
+                       "  · ASC_KEY_ID sea el ID de la MISMA clave cuyo .p8 pegaste en ASC_KEY_P8,\n"
+                       "  · ASC_ISSUER_ID sea el Issuer ID de «Claves de equipo» (no de «Claves individuales»),\n"
+                       "  · la clave siga activa (no revocada) en App Store Connect → Integraciones.")
         raise SystemExit(f"Error de la API de Apple ({method} {path}): HTTP {e.code}\n{detail}")
 
 
@@ -122,6 +146,7 @@ def install_profile(content_b64, uuid):
 
 
 def setup():
+    check_ids()
     app_id = os.environ["BUNDLE_ID"]
     run_id = os.environ.get("GITHUB_RUN_NUMBER", str(int(time.time())))
 
