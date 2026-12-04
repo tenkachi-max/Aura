@@ -1,0 +1,70 @@
+name: Crear esquema de iCloud
+
+# Importa cloudkit/schema.ckdb al entorno Development del contenedor iCloud.cl.aura.diario.
+# Después hay que pulsar «Deploy Schema Changes» en CloudKit Console para pasarlo a Production.
+# Necesita los secretos CLOUDKIT_MANAGEMENT_TOKEN (CloudKit Console → Settings → Tokens) y APPLE_TEAM_ID.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/cloudkit-schema.yml
+      - cloudkit/**
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    name: Importar esquema a Development
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    env:
+      CK_TOKEN: ${{ secrets.CLOUDKIT_MANAGEMENT_TOKEN }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      CONTAINER: iCloud.${{ vars.IOS_BUNDLE_ID || 'cl.aura.diario' }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+
+      - name: Elegir el Xcode más nuevo
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          echo "Usando $x"
+
+      - name: Guardar el token de CloudKit
+        run: |
+          if [ -z "$CK_TOKEN" ]; then echo "::error::Falta el secreto CLOUDKIT_MANAGEMENT_TOKEN"; exit 1; fi
+          team=$(printf '%s' "$TEAM_ID" | tr -d '[:space:]')
+          echo "::add-mask::$team"
+          echo "TEAM=$team" >> "$GITHUB_ENV"
+          xcrun cktool --version || true
+          xcrun cktool save-token --help || true
+          tok=$(printf '%s' "$CK_TOKEN" | tr -d '[:space:]')
+          printf '%s\n' "$tok" | xcrun cktool save-token --type management --method file --force \
+            || printf '%s\n' "$tok" | xcrun cktool save-token --type management --force
+          xcrun cktool get-teams
+
+      - name: Esquema actual (antes)
+        run: |
+          xcrun cktool export-schema --team-id "$TEAM" --container-id "$CONTAINER" \
+            --environment development --output-file "$RUNNER_TEMP/antes.ckdb" && cat "$RUNNER_TEMP/antes.ckdb" || true
+
+      - name: Validar e importar el esquema
+        run: |
+          xcrun cktool validate-schema --team-id "$TEAM" --container-id "$CONTAINER" \
+            --environment development --file cloudkit/schema.ckdb
+          xcrun cktool import-schema --team-id "$TEAM" --container-id "$CONTAINER" \
+            --environment development --file cloudkit/schema.ckdb
+
+      - name: Esquema resultante (después)
+        run: |
+          xcrun cktool export-schema --team-id "$TEAM" --container-id "$CONTAINER" \
+            --environment development --output-file "$RUNNER_TEMP/despues.ckdb" && cat "$RUNNER_TEMP/despues.ckdb"
+          echo "Listo. Ahora en CloudKit Console → CloudKit Database → $CONTAINER → Deploy Schema Changes."
+
+      - name: Borrar el token
+        if: always()
+        run: xcrun cktool remove-token --type management || true

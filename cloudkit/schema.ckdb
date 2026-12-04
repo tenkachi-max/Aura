@@ -1,0 +1,92 @@
+DEFINE SCHEMA
+
+    RECORD TYPE CD_Episode (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        CD_entityName STRING,
+        CD_uuid STRING,
+        CD_start TIMESTAMP,
+        CD_end TIMESTAMP,
+        CD_intensity INT64,
+        CD_zonesRaw STRING,
+        CD_symptomsRaw STRING,
+        CD_triggersRaw STRING,
+        CD_reliefRaw STRING,
+        CD_medsData BYTES,
+        CD_medsData_ckAsset ASSET,
+        CD_note STRING,
+        CD_healthSampleID STRING,
+        CD_createdAt TIMESTAMP,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_DayLog (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        CD_entityName STRING,
+        CD_uuid STRING,
+        CD_date TIMESTAMP,
+        CD_medsData BYTES,
+        CD_medsData_ckAsset ASSET,
+        CD_note STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_MidasResult (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        CD_entityName STRING,
+        CD_uuid STRING,
+        CD_date TIMESTAMP,
+        CD_answersRaw STRING,
+        CD_headacheDays INT64,
+        CD_painLevel INT64,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_SavedMedication (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        CD_entityName STRING,
+        CD_uuid STRING,
+        CD_name STRING,
+        CD_dose STRING,
+        CD_createdAt TIMESTAMP,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Users (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        roles           LIST<INT64>,
+        GRANT WRITE TO "_creator",
+        GRANT READ TO "_world"
+    );
