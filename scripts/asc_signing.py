@@ -104,7 +104,7 @@ def bundle_id(identifier):
 
 
 def ensure_capabilities(bid):
-    current = call("GET", f"/bundleIds/{bid}/bundleIdCapabilities?limit=50").get("data", [])
+    current = call("GET", f"/bundleIds/{bid}/bundleIdCapabilities").get("data", [])
     have = {c["attributes"]["capabilityType"] for c in current}
     for cap, settings in CAPABILITIES.items():
         if cap in have:
