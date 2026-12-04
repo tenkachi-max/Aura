@@ -70,9 +70,19 @@ jobs:
       - name: Guardar la clave de App Store Connect
         if: steps.check.outputs.ok == 'true'
         run: |
+          # Quita espacios y saltos de línea que se cuelan al pegar los secretos.
+          team=$(printf '%s' "$TEAM_ID" | tr -d '[:space:]')
+          kid=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')
+          iss=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')
+          for v in "$team" "$kid" "$iss"; do echo "::add-mask::$v"; done
+          {
+            echo "TEAM=$team"
+            echo "KEY_ID=$kid"
+            echo "ISSUER_ID=$iss"
+          } >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
-          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$RUNNER_TEMP/keys/AuthKey_$kid.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$kid.p8" >> "$GITHUB_ENV"
 
       - name: Preparar la firma (identificador, capacidades, certificado y perfil)
         if: steps.check.outputs.ok == 'true'
@@ -88,7 +98,7 @@ jobs:
           -sdk iphoneos
           -destination 'generic/platform=iOS'
           -archivePath "$RUNNER_TEMP/Aura.xcarchive"
-          DEVELOPMENT_TEAM="$TEAM_ID"
+          DEVELOPMENT_TEAM="$TEAM"
           CODE_SIGN_STYLE=Manual
           CODE_SIGN_IDENTITY="Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER="$AURA_APP_PROFILE"
@@ -107,7 +117,7 @@ jobs:
           <dict>
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
-            <key>teamID</key><string>$TEAM_ID</string>
+            <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
             <key>provisioningProfiles</key>
@@ -124,8 +134,8 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
           echo "Subida la compilación ${{ github.run_number }} (iCloud: $CLOUDKIT_ENV). Aparece en TestFlight en unos 10–30 minutos."
 
       - name: Revocar el certificado y borrar el perfil de esta subida
