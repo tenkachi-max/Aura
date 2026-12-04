@@ -51,7 +51,7 @@ jobs:
 
       - name: Descargar el código
         if: steps.check.outputs.ok == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Elegir el Xcode más nuevo (Apple exige Xcode 26 o más para subir)
         if: steps.check.outputs.ok == 'true'

@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Descargar el código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Elegir el Xcode más nuevo
         run: |
@@ -83,7 +83,7 @@ jobs:
           ls -lh Aura-sin-firma.ipa
 
       - name: Guardar el .ipa
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Aura-sin-firma
           path: Aura-sin-firma.ipa
