@@ -53,13 +53,11 @@ scripts/asc_signing.py firma para TestFlight con la API de App Store Connect
 
 ### iCloud: Development y Production
 
-CloudKit tiene dos entornos. Las compilaciones usan **Development** por defecto (variable `CLOUDKIT_ENV`),
-porque ahí la app crea sola la estructura de datos. Cuando todo funcione:
-
-1. En [CloudKit Console](https://icloud.developer.apple.com) → contenedor → *Deploy Schema Changes* a Production.
-2. En la app: *Perfil → Exportar copia (JSON)* (los datos de un entorno no pasan al otro).
-3. Crea la variable `CLOUDKIT_ENV` = `Production` y vuelve a subir.
-4. Con la nueva versión: *Perfil → Importar copia*.
+CloudKit tiene dos entornos. Apple solo acepta **Production** en las compilaciones de TestFlight, y en
+Production la app no puede crear sola la estructura de datos (el «esquema»): hay que crearla en Development y
+luego desplegarla con *Deploy Schema Changes* en [CloudKit Console](https://icloud.developer.apple.com).
+Mientras el esquema no esté en Production, la app funciona normal pero guarda solo en el iPhone; cuando el
+esquema esté desplegado, sube sola lo que tenga pendiente.
 
 ## Privacidad
 

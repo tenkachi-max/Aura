@@ -6,7 +6,7 @@ name: Subir a TestFlight
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (clave de App Store Connect con rol Admin)
 #   APPLE_TEAM_ID (ID de equipo de la cuenta de desarrollador)
 # Variables opcionales: IOS_BUNDLE_ID (por defecto cl.aura.diario) y
-# CLOUDKIT_ENV (Development o Production; por defecto Development, ver README).
+# CLOUDKIT_ENV (por defecto Production: es el único que Apple acepta en TestFlight).
 
 on:
   workflow_dispatch:
@@ -37,7 +37,7 @@ jobs:
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'cl.aura.diario' }}
-      CLOUDKIT_ENV: ${{ vars.CLOUDKIT_ENV || 'Development' }}
+      CLOUDKIT_ENV: ${{ vars.CLOUDKIT_ENV || 'Production' }}
     steps:
       - name: ¿Están las claves de Apple?
         id: check
