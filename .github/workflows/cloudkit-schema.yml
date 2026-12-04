@@ -40,12 +40,12 @@ jobs:
           team=$(printf '%s' "$TEAM_ID" | tr -d '[:space:]')
           echo "::add-mask::$team"
           echo "TEAM=$team" >> "$GITHUB_ENV"
-          xcrun cktool --version || true
-          xcrun cktool save-token --help || true
           tok=$(printf '%s' "$CK_TOKEN" | tr -d '[:space:]')
-          printf '%s\n' "$tok" | xcrun cktool save-token --type management --method file --force \
-            || printf '%s\n' "$tok" | xcrun cktool save-token --type management --force
+          echo "::add-mask::$tok"
+          xcrun cktool save-token "$tok" --type management --method file --force
           xcrun cktool get-teams
+          xcrun cktool export-schema --help | sed -n '/USAGE/,$p' || true
+          xcrun cktool import-schema --help | sed -n '/USAGE/,$p' || true
 
       - name: Esquema actual (antes)
         run: |
@@ -67,4 +67,4 @@ jobs:
 
       - name: Borrar el token
         if: always()
-        run: xcrun cktool remove-token --type management || true
+        run: xcrun cktool remove-token --type management --force || true
