@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/cloudkit-schema.yml
+      - cloudkit/schema.ckdb
       - cloudkit/**
 
 permissions:
@@ -67,4 +67,4 @@ jobs:
 
       - name: Borrar el token
         if: always()
-        run: xcrun cktool remove-token --type management --force || true
+        run: xcrun cktool remove-token --type management --method file --force || true
